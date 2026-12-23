@@ -102,7 +102,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
             onClick={onFinish}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-4 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
+            className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-4 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
           >
             Finish
           </motion.button>
@@ -113,7 +113,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
               onClick={onPracticeMore}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-4 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
+              className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-4 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
             >
               Practice 10 More Words
             </motion.button>
@@ -124,7 +124,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
                 onClick={onRetryWrong}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="w-full bg-transparent hover:bg-[#C18C5D]/10 text-[#C18C5D] border-2 border-[#C18C5D] font-extrabold py-4 px-4 rounded-full transition-all duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
+                className="w-full bg-transparent hover:bg-[#C18C5D]/10 text-[#C18C5D] border-2 border-[#C18C5D] font-extrabold py-4 px-4 rounded-full transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-sm uppercase tracking-wider"
               >
                 Retry Missed Words
               </motion.button>
@@ -138,7 +138,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
             onClick={onConfirmReset}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="w-full bg-transparent hover:bg-[#F0EBE5] text-[#78786C] font-bold py-3 px-4 rounded-full transition-all duration-300 ease-out focus:outline-none mt-2 text-xs uppercase tracking-wider cursor-pointer border border-[#DED8CF]"
+            className="w-full bg-transparent hover:bg-[#F0EBE5] text-[#78786C] font-bold py-3 px-4 rounded-full transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none mt-2 text-xs uppercase tracking-wider cursor-pointer border border-[#DED8CF]"
           >
             Start Over
           </motion.button>

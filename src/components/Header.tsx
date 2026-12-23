@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
               disabled={isChecking}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
+              className="bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
             >
               Daily Practice
             </motion.button>
@@ -71,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
               disabled={isChecking}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
+                className="bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
               >
                 Practice Mistakes ({mistakeCount})
               </motion.button>

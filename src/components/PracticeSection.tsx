@@ -190,7 +190,7 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           disabled={isChecking}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="w-full bg-[#5D7052] hover:bg-[#4E6047] disabled:bg-[#5D7052]/50 text-[#F3F4F1] font-bold py-4.5 px-6 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
+          className="w-full bg-[#5D7052] hover:bg-[#4E6047] disabled:bg-[#5D7052]/50 text-[#F3F4F1] font-bold py-4.5 px-6 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
         >
           Check Answer
         </motion.button>

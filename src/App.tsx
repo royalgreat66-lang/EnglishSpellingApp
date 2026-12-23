@@ -155,7 +155,11 @@ export default function App() {
     const apply = () => {
       frame = 0;
       const height = Math.round(vv.height);
-      const top = Math.round(vv.offsetTop);
+      // Only follow iOS's viewport shift while the keyboard is open (that's
+      // the only time iOS pushes the page up). Ignore elastic bounces, so the
+      // app never moves on top of a bounce.
+      const keyboardOpen = window.innerHeight - height > 150;
+      const top = keyboardOpen ? Math.max(0, Math.round(vv.offsetTop)) : 0;
 
       if (height !== lastHeight) {
         lastHeight = height;
@@ -163,7 +167,7 @@ export default function App() {
         // The keyboard is open when the visible area is much shorter than
         // the page's own height. index.css uses this to make the word card
         // compact.
-        if (window.innerHeight - height > 150) {
+        if (keyboardOpen) {
           root.dataset.keyboard = "open";
         } else {
           delete root.dataset.keyboard;
@@ -567,7 +571,10 @@ export default function App() {
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
     >
-      <div id="spelling-container" className="flex-1 sm:flex-none p-6 sm:p-10 sm:py-16 sm:rounded-3xl max-w-lg w-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] sm:border sm:border-[#DED8CF]/50" style={{ position: "relative", zIndex: 1 }}>
+      {/* max-sm:min-h-[calc(100%+1px)]: always 1px taller than the screen on
+          phones, so a drag anywhere is handled by the app's own scroll area
+          (with the iPhone bounce), never by the page behind it. */}
+      <div id="spelling-container" className="flex-1 max-sm:min-h-[calc(100%+1px)] sm:flex-none p-6 sm:p-10 sm:py-16 sm:rounded-3xl max-w-lg w-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] sm:border sm:border-[#DED8CF]/50" style={{ position: "relative", zIndex: 1 }}>
         
         {/* Render Header */}
         <Header
@@ -594,7 +601,7 @@ export default function App() {
               onClick={handleStartDailyPractice}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
+              className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
             >
               {hasSavedDaily ? "Continue Daily Practice" : "Start Daily Practice"}
             </motion.button>
@@ -605,7 +612,7 @@ export default function App() {
                 onClick={handleStartMistakePractice}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="w-full bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
+                className="w-full bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
               >
                 Practice Mistakes ({mistakeWords.length})
               </motion.button>

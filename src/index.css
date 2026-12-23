@@ -47,6 +47,16 @@ html {
   background-color: #F5F3EE;
 }
 
+/* The page itself never scrolls or bounces: all scrolling happens inside the
+   app's own scroll area (#spelling-scroll). Otherwise a drag on a screen
+   that fits without scrolling rubber-bands the whole page behind the app,
+   and the app moves twice. */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 #spelling-app-root::before {
   content: "";
   position: absolute;
