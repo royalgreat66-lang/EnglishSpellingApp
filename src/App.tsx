@@ -597,8 +597,9 @@ export default function App() {
   };
 
   const handleExecuteReset = () => {
-    localStorage.clear();
-    
+    // Reset only this app's keys. Not localStorage.clear(): other sites under
+    // the same github.io address share this storage.
+    clearDailySession();
     localStorage.setItem("sessionDay", "1");
     localStorage.setItem("usedWords", "[]");
     localStorage.setItem("totalCorrect", "0");
