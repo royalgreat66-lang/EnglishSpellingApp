@@ -28,12 +28,18 @@ body {
   font-family: var(--font-nunito);
   background-color: transparent;
   color: var(--color-deep-loam);
+  /* No grey flash when tapping buttons on phones */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* No double-tap-to-zoom delay on buttons and the input */
+button, input {
+  touch-action: manipulation;
 }
 
 /* ─── 2b. Full-screen Background Texture Overlay ─── */
-#spelling-app-root {
-  position: relative;
-}
+/* #spelling-app-root is position: fixed (set in App.tsx) so it can track the
+   visible area above the iPhone keyboard. */
 
 #spelling-app-root::before {
   content: "";

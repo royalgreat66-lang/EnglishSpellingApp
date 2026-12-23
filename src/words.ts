@@ -94,7 +94,7 @@ export const allWords: string[] = [
   "dependent","mechanical","consultant","applicant","cooperation",
   "acquisition","implemented","recognized","notification","licensing",
   "textbook","diversity","accessibility","sensitive","template",
-  "completion","calculate","broadcast","anniversary","specification",
+  "completion","calculate","broadcast","anniversary",
   "accessible","accessory","representation","arrangement","consumption",
   "controller","ownership","residence","attorney","operator",
   "sustainable","statistical","innovation","employer","election",

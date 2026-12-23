@@ -87,11 +87,12 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
         {/* Organic blob shape behind the word for depth */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 organic-blob bg-[#E6DCCD]/30 blur-3xl pointer-events-none" />
         
-        <p className="label text-[10px] text-[#78786C] font-extrabold uppercase tracking-widest leading-none relative z-10">
+        <p className="label text-xs text-[#78786C] font-extrabold uppercase tracking-widest leading-none relative z-10">
           Study this word
         </p>
         
-        <div className="h-24 flex items-center justify-center my-4 overflow-hidden relative z-10">
+        {/* container-type lets the word size itself to the card's width (cqw) */}
+        <div className="h-24 flex items-center justify-center my-4 overflow-hidden relative z-10 [container-type:inline-size]">
           <motion.span
             id="current-word"
             key={word + currentIndex}
@@ -102,7 +103,10 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
               filter: wordHidden ? "blur(8px)" : "blur(0px)",
             }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className={`text-4xl sm:text-5xl font-['Fraunces'] font-semibold text-[#2C2C24] tracking-tight select-none ${
+            // Shrink long words so they always fit the card on narrow phones:
+            // a Fraunces letter averages under 0.65em wide here (m-heavy words included).
+            style={{ "--word-fit": `${100 / (word.length * 0.65)}cqw` } as React.CSSProperties}
+            className={`text-[length:min(2.25rem,var(--word-fit))] sm:text-[length:min(3rem,var(--word-fit))] whitespace-nowrap font-['Fraunces'] font-semibold text-[#2C2C24] tracking-tight select-none ${
               wordHidden ? "pointer-events-none" : ""
             }`}
           >
@@ -122,19 +126,30 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           ref={inputRef}
           type="text"
           value={inputValue}
-          onChange={(e) => onInputChange(e.target.value)}
+          // Not `disabled` while checking: disabling a focused input closes the
+          // phone keyboard, and iOS won't reopen it without another tap.
+          // Instead, ignore typing until the next word appears.
+          onChange={(e) => {
+            if (!isChecking) onInputChange(e.target.value);
+          }}
           onKeyDown={handleKeyDown}
-          disabled={isChecking}
+          aria-disabled={isChecking}
+          data-checking={isChecking || undefined}
           placeholder="Type the word here..."
+          enterKeyHint="go"
+          name="spelling-answer"
           spellCheck="false"
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
-          className="w-full bg-white/50 px-6 py-4.5 text-xl sm:text-2xl font-bold border-2 border-[#DED8CF] rounded-full focus:outline-none focus:ring-2 focus:ring-[#5D7052]/30 focus:border-[#5D7052]/40 text-[#2C2C24] text-center placeholder:text-[#78786C]/50 disabled:bg-[#F0EBE5]/50 disabled:text-[#78786C]/50 tracking-wide transition-all duration-300 ease-out"
+          className="w-full bg-white/50 px-6 py-4.5 text-xl sm:text-2xl font-bold border-2 border-[#DED8CF] rounded-full focus:outline-none focus:ring-2 focus:ring-[#5D7052]/30 focus:border-[#5D7052]/40 text-[#2C2C24] text-center placeholder:text-[#78786C]/50 data-checking:bg-[#F0EBE5]/50 data-checking:text-[#78786C]/50 tracking-wide transition-all duration-300 ease-out"
         />
         <motion.button
           id="check-btn"
           onClick={onCheckAnswer}
+          // Keep focus in the input when tapping the button, so the phone
+          // keyboard doesn't close.
+          onMouseDown={(e) => e.preventDefault()}
           disabled={isChecking}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}

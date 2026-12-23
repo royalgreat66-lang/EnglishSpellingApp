@@ -8,6 +8,7 @@ interface HeaderProps {
   mistakeCount: number;
   isActiveSession: boolean;
   isMistakePractice: boolean;
+  isChecking: boolean;
   onSwitchMode: () => void;
 }
 
@@ -17,6 +18,7 @@ export const Header: React.FC<HeaderProps> = ({
   mistakeCount,
   isActiveSession,
   isMistakePractice,
+  isChecking,
   onSwitchMode,
 }) => {
   return (
@@ -53,9 +55,10 @@ export const Header: React.FC<HeaderProps> = ({
             <motion.button
               id="switch-to-daily-btn"
               onClick={onSwitchMode}
+              disabled={isChecking}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] px-3 py-1.5 rounded-full font-extrabold text-[10px] uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0"
+              className="bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
             >
               Daily Practice
             </motion.button>
@@ -65,9 +68,10 @@ export const Header: React.FC<HeaderProps> = ({
               <motion.button
                 id="practice-mistakes-btn"
                 onClick={onSwitchMode}
+              disabled={isChecking}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                className="bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] px-3 py-1.5 rounded-full font-extrabold text-[10px] uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0"
+                className="bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] px-4 py-2.5 rounded-full font-extrabold text-xs uppercase tracking-wider shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] transition-all duration-300 ease-out cursor-pointer flex-shrink-0 disabled:opacity-50"
               >
                 Practice Mistakes ({mistakeCount})
               </motion.button>

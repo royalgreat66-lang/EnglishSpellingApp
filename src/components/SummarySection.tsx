@@ -44,7 +44,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
           <span id="correct-count" className="stat-number block text-3xl font-['Fraunces'] font-bold text-[#5D7052]">
             {correctCount}
           </span>
-          <span className="stat-label text-[10px] font-bold text-[#78786C] uppercase tracking-wider">
+          <span className="stat-label text-xs font-bold text-[#78786C] uppercase tracking-wider">
             Correct
           </span>
         </div>
@@ -52,7 +52,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
           <span id="wrong-count" className="stat-number block text-3xl font-['Fraunces'] font-bold text-[#A85448]">
             {incorrectCount}
           </span>
-          <span className="stat-label text-[10px] font-bold text-[#78786C] uppercase tracking-wider">
+          <span className="stat-label text-xs font-bold text-[#78786C] uppercase tracking-wider">
             Incorrect
           </span>
         </div>
@@ -60,7 +60,7 @@ export const SummarySection: React.FC<SummarySectionProps> = ({
           <span id="score-percent" className="stat-number block text-3xl font-['Fraunces'] font-bold text-[#5D7052]">
             {scorePercent}%
           </span>
-          <span className="stat-label text-[10px] font-bold text-[#78786C] uppercase tracking-wider">
+          <span className="stat-label text-xs font-bold text-[#78786C] uppercase tracking-wider">
             Score
           </span>
         </div>

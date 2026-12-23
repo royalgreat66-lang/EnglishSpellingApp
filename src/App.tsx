@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { allWords } from "./words";
 import { Stats, AppPhase, ResultFeedback } from "./types";
@@ -6,6 +6,48 @@ import { Header } from "./components/Header";
 import { PracticeSection } from "./components/PracticeSection";
 import { SummarySection } from "./components/SummarySection";
 import { ConfirmOverlay } from "./components/ConfirmOverlay";
+
+// Unbiased Fisher–Yates shuffle (sort(() => 0.5 - Math.random()) is biased).
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// The daily set of 10 words in progress, saved so that reopening the app
+// (phones reload pages often) resumes it instead of picking 10 new words.
+interface DailySession {
+  words: string[];
+  index: number;
+  correctCount: number;
+  wrongWords: string[];
+}
+
+const DAILY_SESSION_KEY = "dailySession";
+
+function loadDailySession(): DailySession | null {
+  try {
+    const raw = localStorage.getItem(DAILY_SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as DailySession;
+    if (!Array.isArray(s.words) || s.words.length === 0) return null;
+    if (s.index < 0 || s.index >= s.words.length) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+function saveDailySession(s: DailySession) {
+  localStorage.setItem(DAILY_SESSION_KEY, JSON.stringify(s));
+}
+
+function clearDailySession() {
+  localStorage.removeItem(DAILY_SESSION_KEY);
+}
 
 export default function App() {
   // Core system and badge states
@@ -38,6 +80,92 @@ export default function App() {
 
   // Slide direction for mode-switch animation: 1 = right→left, -1 = left→right
   const [slideDirection, setSlideDirection] = useState<number>(1);
+
+  // Whether a daily set is part-way done (changes the idle button's label)
+  const [hasSavedDaily, setHasSavedDaily] = useState<boolean>(false);
+
+  // Bumped whenever the current practice session is left, so a pending
+  // answer-check timer from that session knows to do nothing.
+  const sessionTokenRef = useRef(0);
+
+  // ─── Phone Back button / back swipe ───
+  // Every screen is on one web page, so by default Back leaves the app. Mirror
+  // the app's screens into the browser history instead:
+  //   depth 0 = start screen, 1 = practice or results, 2 = "Are you sure?" box.
+  // Back then steps one level up inside the app.
+  const historyDepthRef = useRef(0);
+  const ignorePopsRef = useRef(0);
+  const desiredDepth = phase === "idle" ? 0 : showResetConfirm ? 2 : 1;
+
+  useEffect(() => {
+    const depth = historyDepthRef.current;
+    if (desiredDepth > depth) {
+      for (let d = depth + 1; d <= desiredDepth; d++) {
+        window.history.pushState({ appDepth: d }, "");
+      }
+    } else if (desiredDepth < depth) {
+      // Left a screen with an in-app button: drop the extra history entries
+      // too, so Back doesn't later revisit screens that are already closed.
+      ignorePopsRef.current += 1;
+      window.history.go(desiredDepth - depth);
+    }
+    historyDepthRef.current = desiredDepth;
+  }, [desiredDepth]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (ignorePopsRef.current > 0) {
+        ignorePopsRef.current -= 1;
+        return;
+      }
+      const depth = Math.max(0, historyDepthRef.current - 1);
+      historyDepthRef.current = depth;
+      setShowResetConfirm(false);
+      if (depth === 0) {
+        sessionTokenRef.current += 1;
+        setIsChecking(false);
+        setFeedback(null);
+        setInputValue("");
+        setIsMistakePractice(false);
+        setPhase("idle");
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // iPhone keyboard handling: iOS Safari does not shrink the page when the
+  // keyboard opens; it pushes the page up instead, which leaves an empty band
+  // between the content and the keyboard. Size and position the app to the
+  // *visible* area (visualViewport) so it always ends right at the keyboard.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+
+    const update = () => {
+      root.style.setProperty("--app-height", `${vv.height}px`);
+      root.style.setProperty("--app-top", `${vv.offsetTop}px`);
+    };
+
+    const onResize = () => {
+      update();
+      // When the keyboard opens, keep the field being typed in visible
+      // inside the app's own scroll area.
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement) {
+        active.scrollIntoView({ block: "center" });
+      }
+    };
+
+    update();
+    vv.addEventListener("resize", onResize);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
 
   // Initialize and synchronise state on app start
   useEffect(() => {
@@ -84,14 +212,29 @@ export default function App() {
     });
     setUsedWords(parsedUsed);
     setMistakeWords(parsedMistakes);
+    setHasSavedDaily(loadDailySession() !== null);
     // If there are accumulated mistake words, show idle screen with choice.
-    // Otherwise skip straight to daily practice.
+    // Otherwise go straight to daily practice: resume the saved set if there
+    // is one, so reopening the app doesn't use up 10 new words.
     if (parsedMistakes.length > 0) {
       setPhase("idle");
     } else {
-      setupTodayPractice(parsedUsed);
+      startOrResumeDaily(parsedUsed);
     }
   }, []);
+
+  // Keep the saved daily set in step with progress. Not saved mid-check, so a
+  // reload during the 1.5s check can't count the same answer twice.
+  useEffect(() => {
+    if (phase !== "practice" || isMistakePractice || retryMode || isChecking) return;
+    if (dailyWords.length === 0) return;
+    saveDailySession({
+      words: dailyWords,
+      index: currentWordIndex,
+      correctCount,
+      wrongWords,
+    });
+  }, [phase, isMistakePractice, retryMode, isChecking, dailyWords, currentWordIndex, correctCount, wrongWords]);
 
   // Helper to sync mistakeWords to localStorage
   const syncMistakeWords = (updated: string[]) => {
@@ -101,6 +244,7 @@ export default function App() {
 
   // Reset practice session state (shared between modes)
   const resetPracticeState = () => {
+    sessionTokenRef.current += 1;
     setCurrentWordIndex(0);
     setCorrectCount(0);
     setWrongWords([]);
@@ -125,12 +269,15 @@ export default function App() {
     }
 
     // Shuffle and extract next 10 items
-    const shuffled = [...remaining].sort(() => 0.5 - Math.random());
-    const next10 = shuffled.slice(0, 10);
+    const next10 = shuffle(remaining).slice(0, 10);
     const updatedUsed = [...finalUsed, ...next10];
 
     localStorage.setItem("usedWords", JSON.stringify(updatedUsed));
     setUsedWords(updatedUsed);
+    // Save straight away (not only via the effect) so a second run of the
+    // startup code, e.g. React StrictMode in development, resumes this set.
+    saveDailySession({ words: next10, index: 0, correctCount: 0, wrongWords: [] });
+    setHasSavedDaily(true);
 
     // Load into state
     resetPracticeState();
@@ -139,9 +286,25 @@ export default function App() {
     setPhase("practice");
   };
 
+  // Continue the saved daily set if there is one, otherwise pick a new one
+  const startOrResumeDaily = (activeUsedWords: string[]) => {
+    const saved = loadDailySession();
+    if (!saved) {
+      setupTodayPractice(activeUsedWords);
+      return;
+    }
+    resetPracticeState();
+    setDailyWords(saved.words);
+    setCurrentWordIndex(saved.index);
+    setCorrectCount(saved.correctCount);
+    setWrongWords(saved.wrongWords);
+    setIsMistakePractice(false);
+    setPhase("practice");
+  };
+
   // Handler for starting a daily practice session from idle
   const handleStartDailyPractice = () => {
-    setupTodayPractice(usedWords);
+    startOrResumeDaily(usedWords);
   };
 
   // Handler for starting a mistake practice session
@@ -157,10 +320,13 @@ export default function App() {
 
   // Mode-switch handler: abandon current session and switch to the other mode
   const handleSwitchMode = () => {
+    // Ignore taps during the 1.5s answer check: its timer would otherwise
+    // run against the new session.
+    if (isChecking) return;
     if (isMistakePractice) {
       // mistakes → daily: exit right, enter from left (slide left to right)
       setSlideDirection(-1);
-      setupTodayPractice(usedWords);
+      startOrResumeDaily(usedWords);
     } else {
       // daily → mistakes: exit left, enter from right (slide right to left)
       setSlideDirection(1);
@@ -198,7 +364,10 @@ export default function App() {
     }
 
     // Auto advancement timer
+    const token = sessionTokenRef.current;
     setTimeout(() => {
+      // The session was left (e.g. with Back) while this answer was shown
+      if (token !== sessionTokenRef.current) return;
       if (currentWordIndex < dailyWords.length - 1) {
         setCurrentWordIndex((prev) => prev + 1);
         setInputValue("");
@@ -245,11 +414,10 @@ export default function App() {
         let updatedMistakeWords = [...mistakeWords];
 
         if (isMistakePractice) {
-          // Mistake practice: correct words get removed from mistakeWords permanently
-          if (isAnswerCorrect) {
-            updatedMistakeWords = updatedMistakeWords.filter(w => w !== currentWord);
-          }
-          // Wrong words stay in mistakeWords (they're already there)
+          // Mistake practice: every word answered correctly this session is
+          // removed from mistakeWords; wrong ones stay (they're already there)
+          const correctWords = dailyWords.filter((w) => !currentWrongWords.includes(w));
+          updatedMistakeWords = updatedMistakeWords.filter((w) => !correctWords.includes(w));
         } else if (!retryMode) {
           // Regular (non-retry) session: add wrong words to mistakeWords if not already present
           currentWrongWords.forEach((w) => {
@@ -259,6 +427,12 @@ export default function App() {
           });
         }
         // retryMode sessions do NOT touch mistakeWords
+
+        // The daily set is finished: the next one is picked fresh
+        if (!isMistakePractice && !retryMode) {
+          clearDailySession();
+          setHasSavedDaily(false);
+        }
 
         syncMistakeWords(updatedMistakeWords);
         setStats(updatedStats);
@@ -320,14 +494,15 @@ export default function App() {
     });
     setUsedWords([]);
     setMistakeWords([]);
-    
+    setHasSavedDaily(false);
+
     setShowResetConfirm(false);
     setIsMistakePractice(false);
     setPhase("idle");
   };
 
   return (
-    <div id="spelling-app-root" className="min-h-screen w-full flex-col sm:flex-row flex sm:justify-center items-stretch sm:items-start sm:px-4 select-none" style={{ minHeight: "100dvh", fontFamily: "var(--font-nunito)", paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+    <div id="spelling-app-root" className="fixed inset-x-0 overflow-y-auto overscroll-none w-full flex-col sm:flex-row flex sm:justify-center items-stretch sm:items-start sm:px-4 select-none" style={{ top: "var(--app-top, 0px)", height: "var(--app-height, 100dvh)", fontFamily: "var(--font-nunito)", paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
       <div id="spelling-container" className="flex-1 sm:flex-none p-6 sm:p-10 sm:py-16 sm:rounded-3xl max-w-lg w-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] sm:border sm:border-[#DED8CF]/50" style={{ position: "relative", zIndex: 1 }}>
         
         {/* Render Header */}
@@ -337,6 +512,7 @@ export default function App() {
           mistakeCount={mistakeWords.length}
           isActiveSession={phase === "practice"}
           isMistakePractice={isMistakePractice}
+          isChecking={isChecking}
           onSwitchMode={handleSwitchMode}
         />
 
@@ -356,7 +532,7 @@ export default function App() {
               whileTap={{ scale: 0.95 }}
               className="w-full bg-[#5D7052] hover:bg-[#4E6047] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-all duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
             >
-              Start Daily Practice
+              {hasSavedDaily ? "Continue Daily Practice" : "Start Daily Practice"}
             </motion.button>
 
             {mistakeWords.length > 0 && (
