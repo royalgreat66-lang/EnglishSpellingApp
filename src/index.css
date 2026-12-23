@@ -38,15 +38,19 @@ button, input {
 }
 
 /* ─── 2b. Full-screen Background Texture Overlay ─── */
-/* #spelling-app-root is position: fixed (set in App.tsx) so it can track the
-   visible area above the iPhone keyboard. */
+/* #spelling-app-root is a fixed frame (set in App.tsx) that tracks the
+   visible area above the iPhone keyboard. The texture fills that frame and
+   moves with it, instead of being repainted on its own while it moves. */
+
+/* Matches the texture, so no white edge shows while iOS moves things around */
+html {
+  background-color: #F5F3EE;
+}
 
 #spelling-app-root::before {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   pointer-events: none;
   z-index: 0;
   background-image: linear-gradient(rgba(253, 252, 248, 0.35), rgba(253, 252, 248, 0.35)), url("/EnglishSpellingApp/background.jpg");
@@ -99,6 +103,13 @@ h1, h2, h3, h4, h5, h6,
    App.tsx sets data-keyboard="open" on <html>. With less room above the
    keyboard, a smaller card keeps the word (and the correct / incorrect
    result shown in it) on screen together with the input. */
+/* Slide between the normal and compact sizes instead of snapping */
+.word-card {
+  transition: padding 250ms ease-out;
+}
+.word-box {
+  transition: height 250ms ease-out, margin 250ms ease-out;
+}
 html[data-keyboard="open"] .word-card {
   padding-top: 1rem;
   padding-bottom: 1rem;

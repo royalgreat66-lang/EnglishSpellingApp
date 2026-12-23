@@ -143,37 +143,68 @@ export default function App() {
     if (!vv) return;
     const root = document.documentElement;
 
-    const update = () => {
-      root.style.setProperty("--app-height", `${vv.height}px`);
-      root.style.setProperty("--app-top", `${vv.offsetTop}px`);
-      // The keyboard is open when the visible area is much shorter than the
-      // page's own height. index.css uses this to make the word card compact.
-      if (window.innerHeight - vv.height > 150) {
-        root.dataset.keyboard = "open";
-      } else {
-        delete root.dataset.keyboard;
+    // Smoothness: iOS fires these events many times, sometimes faster than
+    // the screen refreshes. Apply at most one update per frame
+    // (requestAnimationFrame), and only touch what actually changed, so the
+    // app never re-lays itself out several times inside a single frame.
+    let frame = 0;
+    let scrollFormIntoView = false;
+    let lastHeight = -1;
+    let lastTop = -1;
+
+    const apply = () => {
+      frame = 0;
+      const height = Math.round(vv.height);
+      const top = Math.round(vv.offsetTop);
+
+      if (height !== lastHeight) {
+        lastHeight = height;
+        root.style.setProperty("--app-height", `${height}px`);
+        // The keyboard is open when the visible area is much shorter than
+        // the page's own height. index.css uses this to make the word card
+        // compact.
+        if (window.innerHeight - height > 150) {
+          root.dataset.keyboard = "open";
+        } else {
+          delete root.dataset.keyboard;
+        }
+      }
+      if (top !== lastTop) {
+        lastTop = top;
+        // Used in a transform (see App's root element), which the phone's
+        // graphics chip moves without redrawing the page: no shaking.
+        root.style.setProperty("--app-top", `${top}px`);
+      }
+
+      if (scrollFormIntoView) {
+        scrollFormIntoView = false;
+        // When the keyboard opens, glide the bottom of the form (the Check
+        // button) up to the top of the keyboard. That keeps as much as
+        // possible above it in view, including the word card, where the
+        // correct / incorrect result is shown.
+        const active = document.activeElement;
+        if (active instanceof HTMLInputElement) {
+          const formEnd = document.getElementById("check-btn") ?? active;
+          formEnd.scrollIntoView({ block: "end", behavior: "smooth" });
+        }
       }
     };
 
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
     const onResize = () => {
-      update();
-      // When the keyboard opens, line the bottom of the form (the Check
-      // button) up with the top of the keyboard. That keeps as much as
-      // possible above it in view, including the word card, where the
-      // correct / incorrect result is shown.
-      const active = document.activeElement;
-      if (active instanceof HTMLInputElement) {
-        const formEnd = document.getElementById("check-btn") ?? active;
-        formEnd.scrollIntoView({ block: "end" });
-      }
+      scrollFormIntoView = true;
+      schedule();
     };
 
-    update();
+    apply();
     vv.addEventListener("resize", onResize);
-    vv.addEventListener("scroll", update);
+    vv.addEventListener("scroll", schedule);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       vv.removeEventListener("resize", onResize);
-      vv.removeEventListener("scroll", update);
+      vv.removeEventListener("scroll", schedule);
     };
   }, []);
 
@@ -512,7 +543,30 @@ export default function App() {
   };
 
   return (
-    <div id="spelling-app-root" className="fixed inset-x-0 overflow-y-auto overscroll-none w-full flex-col sm:flex-row flex sm:justify-center items-stretch sm:items-start sm:px-4 select-none" style={{ top: "var(--app-top, 0px)", height: "var(--app-height, 100dvh)", fontFamily: "var(--font-nunito)", paddingTop: "env(safe-area-inset-top, 0px)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+    // Outer frame: exactly the visible area (above the keyboard). It follows
+    // iOS's viewport with a transform, which the phone's graphics chip moves
+    // without redrawing anything, so it stays smooth. It never scrolls itself,
+    // so the background and the "Are you sure?" box stay put.
+    <div
+      id="spelling-app-root"
+      className="fixed inset-x-0 top-0 w-full overflow-hidden select-none"
+      style={{
+        height: "var(--app-height, 100dvh)",
+        transform: "translate3d(0, var(--app-top, 0px), 0)",
+        willChange: "transform",
+        fontFamily: "var(--font-nunito)",
+      }}
+    >
+    {/* Scroll area: keeps the normal iPhone bounce (overscroll-contain), but
+        doesn't pass the drag on to the page behind it. */}
+    <div
+      id="spelling-scroll"
+      className="relative z-[1] h-full w-full overflow-y-auto overscroll-contain flex flex-col sm:flex-row sm:justify-center items-stretch sm:items-start sm:px-4"
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
+    >
       <div id="spelling-container" className="flex-1 sm:flex-none p-6 sm:p-10 sm:py-16 sm:rounded-3xl max-w-lg w-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] sm:border sm:border-[#DED8CF]/50" style={{ position: "relative", zIndex: 1 }}>
         
         {/* Render Header */}
@@ -602,6 +656,7 @@ export default function App() {
           />
         )}
       </div>
+    </div>
     </div>
   );
 }

@@ -96,7 +96,9 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
         {/* Organic blob shape behind the word for depth */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 organic-blob bg-[#E6DCCD]/30 blur-3xl pointer-events-none" />
+        {/* A soft radial gradient: looks like the old blurred blob, but a
+            live blur filter is costly to redraw on phones while things move */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-[radial-gradient(closest-side,rgba(230,220,205,0.45),rgba(230,220,205,0))] pointer-events-none" />
         
         <p
           id="result"
