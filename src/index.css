@@ -120,6 +120,12 @@ h1, h2, h3, h4, h5, h6,
 .word-box {
   transition: height 250ms ease-out, margin 250ms ease-out;
 }
+/* Set for a single moment by App.tsx while the keyboard closes, so the card
+   takes its normal size at once and the app's glide is the only movement */
+html.no-size-transition .word-card,
+html.no-size-transition .word-box {
+  transition: none;
+}
 html[data-keyboard="open"] .word-card {
   padding-top: 1rem;
   padding-bottom: 1rem;

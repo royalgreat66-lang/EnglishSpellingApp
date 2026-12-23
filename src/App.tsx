@@ -158,6 +158,49 @@ export default function App() {
     let fullHeight = 0;
     let fullHeightWidth = -1;
 
+    // Set the app's height. When the keyboard closes, the app grows and its
+    // content would jump down (it was scrolled up to sit above the keyboard,
+    // and now fits without scrolling). Instead, keep the typing box where it
+    // was on screen and glide everything to its new place, alongside the
+    // keyboard sliding away. The glide is a transform animation, which the
+    // phone's graphics chip runs without redrawing the page.
+    const setHeight = (height: number, keyboardOpen: boolean) => {
+      const closing = !keyboardOpen && root.dataset.keyboard === "open";
+      const container = document.getElementById("spelling-container");
+      const anchor = document.getElementById("user-input") ?? container;
+      const before = closing && anchor ? anchor.getBoundingClientRect().top : null;
+
+      lastHeight = height;
+      if (closing) {
+        // Switch the word card to its normal size at once (no CSS
+        // transition), so the glide below is the only movement.
+        root.classList.add("no-size-transition");
+      }
+      root.style.setProperty("--app-height", `${height}px`);
+      // index.css uses this to make the word card compact
+      if (keyboardOpen) {
+        root.dataset.keyboard = "open";
+      } else {
+        delete root.dataset.keyboard;
+      }
+
+      if (closing && anchor && container && before !== null) {
+        const after = anchor.getBoundingClientRect().top; // new layout
+        root.classList.remove("no-size-transition");
+        const shift = before - after;
+        if (Math.abs(shift) > 1) {
+          container.animate(
+            [
+              { transform: `translate3d(0, ${shift}px, 0)` },
+              { transform: "translate3d(0, 0, 0)" },
+            ],
+            // Roughly the iPhone keyboard's own slide: 300ms, easing out
+            { duration: 300, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+          );
+        }
+      }
+    };
+
     const apply = () => {
       frame = 0;
       const height = Math.round(vv.height);
@@ -176,15 +219,17 @@ export default function App() {
       const top = Math.max(0, Math.round(vv.offsetTop));
 
       if (height !== lastHeight) {
-        lastHeight = height;
-        root.style.setProperty("--app-height", `${height}px`);
-        // The keyboard is open when the visible area is much shorter than
-        // the page's own height. index.css uses this to make the word card
-        // compact.
-        if (keyboardOpen) {
-          root.dataset.keyboard = "open";
-        } else {
-          delete root.dataset.keyboard;
+        // Only glide to the Check button when the keyboard opens (the app
+        // got shorter), never when it closes.
+        if (height >= lastHeight) scrollFormIntoView = false;
+        // Already grown to full size when the typing box was let go (see
+        // onFocusOut): don't shrink back to the sizes iOS reports midway
+        // through the keyboard closing. (If a typing box is focused, the
+        // keyboard is opening again, so do follow it.)
+        const grownEarly = lastHeight === fullHeight && !root.dataset.keyboard;
+        const typing = document.activeElement instanceof HTMLInputElement;
+        if (!(grownEarly && keyboardOpen && !typing && height < lastHeight)) {
+          setHeight(height, keyboardOpen);
         }
       }
       if (top !== lastTop) {
@@ -216,13 +261,27 @@ export default function App() {
       schedule();
     };
 
+    // The keyboard starts closing the moment the typing box is let go, but
+    // iOS often reports the new size only once the keyboard has finished
+    // sliding away. Grow the app to full size right now, so the area the
+    // keyboard uncovers is never blank.
+    const onFocusOut = (e: FocusEvent) => {
+      if (!(e.target instanceof HTMLInputElement)) return;
+      // Focus moving straight to another typing box keeps the keyboard open
+      if (e.relatedTarget instanceof HTMLInputElement) return;
+      if (root.dataset.keyboard !== "open" || fullHeight <= 0) return;
+      setHeight(fullHeight, false);
+    };
+
     apply();
     vv.addEventListener("resize", onResize);
     vv.addEventListener("scroll", schedule);
+    document.addEventListener("focusout", onFocusOut);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       vv.removeEventListener("resize", onResize);
       vv.removeEventListener("scroll", schedule);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, []);
 
