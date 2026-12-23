@@ -25,7 +25,16 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
   isChecking,
   isMistakePractice,
 }) => {
-  const wordHidden = inputValue.length > 0;
+  // The answer result is shown inside the word card (above the input), not in
+  // a banner below it, so the phone keyboard can't cover it.
+  const result =
+    feedback && feedback.status !== "empty" ? feedback.status : null;
+  // "Type the word first" only matters until something is typed
+  const showEmptyWarning = feedback?.status === "empty" && inputValue.length === 0;
+  // Blur the word while typing; reveal it again once the result is in
+  const wordHidden = inputValue.length > 0 && !result;
+  const resultColor =
+    result === "correct" ? "#5D7052" : result === "incorrect" ? "#A85448" : null;
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Autofocus the text input whenever the word index changes
@@ -76,9 +85,11 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
       <motion.div
         className="word-card text-center py-10 px-6 bg-[#FDFCF8] rounded-3xl relative overflow-hidden shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] border border-[#DED8CF]/40"
         animate={{
-          borderWidth: isMistakePractice ? "2px" : "1px",
+          borderWidth: isMistakePractice || resultColor ? "2px" : "1px",
           borderStyle: "solid",
-          borderColor: isMistakePractice
+          borderColor: resultColor
+            ? resultColor
+            : isMistakePractice
             ? "rgba(193, 140, 93, 0.55)"
             : "rgba(222, 216, 207, 0.4)",
         }}
@@ -87,12 +98,29 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
         {/* Organic blob shape behind the word for depth */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 organic-blob bg-[#E6DCCD]/30 blur-3xl pointer-events-none" />
         
-        <p className="label text-xs text-[#78786C] font-extrabold uppercase tracking-widest leading-none relative z-10">
-          Study this word
+        <p
+          id="result"
+          role="status"
+          aria-live="polite"
+          className={`label text-xs font-extrabold uppercase tracking-widest leading-none relative z-10 ${
+            result === "correct"
+              ? "text-[#5D7052]"
+              : result === "incorrect" || showEmptyWarning
+              ? "text-[#A85448]"
+              : "text-[#78786C]"
+          }`}
+        >
+          {result === "correct"
+            ? "✓ Correct!"
+            : result === "incorrect"
+            ? "✗ Correct spelling"
+            : showEmptyWarning
+            ? "Type the word first"
+            : "Study this word"}
         </p>
         
         {/* container-type lets the word size itself to the card's width (cqw) */}
-        <div className="h-24 flex items-center justify-center my-4 overflow-hidden relative z-10 [container-type:inline-size]">
+        <div className="word-box h-24 flex items-center justify-center my-4 overflow-hidden relative z-10 [container-type:inline-size]">
           <motion.span
             id="current-word"
             key={word + currentIndex}
@@ -106,7 +134,13 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
             // Shrink long words so they always fit the card on narrow phones:
             // a Fraunces letter averages under 0.65em wide here (m-heavy words included).
             style={{ "--word-fit": `${100 / (word.length * 0.65)}cqw` } as React.CSSProperties}
-            className={`text-[length:min(2.25rem,var(--word-fit))] sm:text-[length:min(3rem,var(--word-fit))] whitespace-nowrap font-['Fraunces'] font-semibold text-[#2C2C24] tracking-tight select-none ${
+            className={`text-[length:min(2.25rem,var(--word-fit))] sm:text-[length:min(3rem,var(--word-fit))] whitespace-nowrap font-['Fraunces'] font-semibold tracking-tight select-none transition-colors duration-300 ${
+              result === "correct"
+                ? "text-[#5D7052]"
+                : result === "incorrect"
+                ? "text-[#A85448]"
+                : "text-[#2C2C24]"
+            } ${
               wordHidden ? "pointer-events-none" : ""
             }`}
           >
@@ -135,6 +169,7 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           onKeyDown={handleKeyDown}
           aria-disabled={isChecking}
           data-checking={isChecking || undefined}
+          data-result={result ?? undefined}
           placeholder="Type the word here..."
           enterKeyHint="go"
           name="spelling-answer"
@@ -142,7 +177,7 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
-          className="w-full bg-white/50 px-6 py-4.5 text-xl sm:text-2xl font-bold border-2 border-[#DED8CF] rounded-full focus:outline-none focus:ring-2 focus:ring-[#5D7052]/30 focus:border-[#5D7052]/40 text-[#2C2C24] text-center placeholder:text-[#78786C]/50 data-checking:bg-[#F0EBE5]/50 data-checking:text-[#78786C]/50 tracking-wide transition-all duration-300 ease-out"
+          className="w-full bg-white/50 px-6 py-4.5 text-xl sm:text-2xl font-bold border-2 border-[#DED8CF] rounded-full focus:outline-none focus:ring-2 focus:ring-[#5D7052]/30 focus:border-[#5D7052]/40 text-[#2C2C24] text-center placeholder:text-[#78786C]/50 data-checking:bg-[#F0EBE5]/50 data-checking:text-[#78786C]/50 data-[result=correct]:border-[#5D7052]! data-[result=correct]:ring-[#5D7052]/30 data-[result=incorrect]:border-[#A85448]! data-[result=incorrect]:ring-[#A85448]/30 tracking-wide transition-all duration-300 ease-out"
         />
         <motion.button
           id="check-btn"
@@ -158,26 +193,6 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           Check Answer
         </motion.button>
       </div>
-
-      {/* Feedback Banner */}
-      {feedback && (
-        <motion.div
-          id="result"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.4, ease: "easeOut" }}
-          className={`result p-4 rounded-2xl text-center font-bold shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] border ${
-            feedback.status === "correct"
-              ? "bg-[#F3F4F1] text-[#5D7052] border-[#5D7052]/30"
-              : feedback.status === "empty"
-              ? "bg-[#F0EBE5] text-[#A85448] border-[#A85448]/30"
-              : "bg-[#F0EBE5] text-[#A85448] border-[#A85448]/30"
-          }`}
-        >
-          {feedback.text}
-        </motion.div>
-      )}
     </motion.div>
   );
 };

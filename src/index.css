@@ -95,3 +95,16 @@ h1, h2, h3, h4, h5, h6,
 .animate-organic-in {
   animation: organic-fade-in 0.6s ease-out;
 }
+/* ─── 7. Compact word card while the phone keyboard is open ───
+   App.tsx sets data-keyboard="open" on <html>. With less room above the
+   keyboard, a smaller card keeps the word (and the correct / incorrect
+   result shown in it) on screen together with the input. */
+html[data-keyboard="open"] .word-card {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+html[data-keyboard="open"] .word-box {
+  height: 3.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+}

@@ -146,15 +146,25 @@ export default function App() {
     const update = () => {
       root.style.setProperty("--app-height", `${vv.height}px`);
       root.style.setProperty("--app-top", `${vv.offsetTop}px`);
+      // The keyboard is open when the visible area is much shorter than the
+      // page's own height. index.css uses this to make the word card compact.
+      if (window.innerHeight - vv.height > 150) {
+        root.dataset.keyboard = "open";
+      } else {
+        delete root.dataset.keyboard;
+      }
     };
 
     const onResize = () => {
       update();
-      // When the keyboard opens, keep the field being typed in visible
-      // inside the app's own scroll area.
+      // When the keyboard opens, line the bottom of the form (the Check
+      // button) up with the top of the keyboard. That keeps as much as
+      // possible above it in view, including the word card, where the
+      // correct / incorrect result is shown.
       const active = document.activeElement;
       if (active instanceof HTMLInputElement) {
-        active.scrollIntoView({ block: "center" });
+        const formEnd = document.getElementById("check-btn") ?? active;
+        formEnd.scrollIntoView({ block: "end" });
       }
     };
 
