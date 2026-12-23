@@ -151,15 +151,29 @@ export default function App() {
     let scrollFormIntoView = false;
     let lastHeight = -1;
     let lastTop = -1;
+    // Tallest visible height seen at the current width: the screen height
+    // with no keyboard. (window.innerHeight can't be used for this: on iPhone
+    // it shrinks together with the keyboard.) Reset when the width changes,
+    // e.g. when the phone is rotated.
+    let fullHeight = 0;
+    let fullHeightWidth = -1;
 
     const apply = () => {
       frame = 0;
       const height = Math.round(vv.height);
-      // Only follow iOS's viewport shift while the keyboard is open (that's
-      // the only time iOS pushes the page up). Ignore elastic bounces, so the
-      // app never moves on top of a bounce.
-      const keyboardOpen = window.innerHeight - height > 150;
-      const top = keyboardOpen ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      const width = Math.round(vv.width);
+      if (width !== fullHeightWidth) {
+        fullHeightWidth = width;
+        fullHeight = height;
+      }
+      fullHeight = Math.max(fullHeight, height);
+      // The keyboard is open when the visible area is much shorter than the
+      // full screen (Safari's address bar changes it by far less than 150px).
+      const keyboardOpen = fullHeight - height > 150;
+      // Follow iOS pushing the page up (it does this when the keyboard
+      // opens). The page itself can't scroll or bounce (see index.css), so
+      // this only moves for the keyboard.
+      const top = Math.max(0, Math.round(vv.offsetTop));
 
       if (height !== lastHeight) {
         lastHeight = height;
