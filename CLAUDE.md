@@ -69,7 +69,8 @@ the Vite `base`.
   word card** (✓ Correct! in green, or ✗ Incorrect + the correct word in red), and
   the input border turns green or red. It auto-advances after 1.5s.
 - **Day counter**: goes up when "Practice 10 More Words" is tapped.
-- **Start Over**: confirm dialog, then clears all progress.
+- **Start Over**: confirm dialog, then clears all progress. On the start screen
+  (hidden while there is no progress to clear) and on the daily results screen.
 - **Back button / back swipe**: moves inside the app (dialog → results/practice
   → start screen) instead of leaving it.
 
@@ -138,8 +139,8 @@ instead, which left an empty band above the keyboard. Current solution:
 
 ### Back button (history)
 Screen depth is mirrored into `history`: 0 = start, 1 = practice/results,
-2 = confirm dialog. Going deeper does `pushState`. Leaving through in-app buttons
-calls `history.go(-n)` (the next `popstate` is ignored). A real Back press steps
+and the confirm dialog is one deeper than the screen it opened from. Going
+deeper does `pushState`. Leaving through in-app buttons calls `history.go(-n)` (the next `popstate` is ignored). A real Back press steps
 one level up.
 
 ### Word card sizing

@@ -91,11 +91,12 @@ export default function App() {
   // ─── Phone Back button / back swipe ───
   // Every screen is on one web page, so by default Back leaves the app. Mirror
   // the app's screens into the browser history instead:
-  //   depth 0 = start screen, 1 = practice or results, 2 = "Are you sure?" box.
+  //   depth 0 = start screen, 1 = practice or results, and the "Are you sure?"
+  //   box is one deeper than the screen it opened from.
   // Back then steps one level up inside the app.
   const historyDepthRef = useRef(0);
   const ignorePopsRef = useRef(0);
-  const desiredDepth = phase === "idle" ? 0 : showResetConfirm ? 2 : 1;
+  const desiredDepth = (phase === "idle" ? 0 : 1) + (showResetConfirm ? 1 : 0);
 
   useEffect(() => {
     const depth = historyDepthRef.current;
@@ -689,6 +690,19 @@ export default function App() {
                 className="w-full bg-[#C18C5D] hover:bg-[#B07A4E] text-[#F3F4F1] font-extrabold py-5 px-4 rounded-full shadow-[0_4px_20px_-2px_rgba(93,112,82,0.15)] hover:shadow-[0_10px_40px_-10px_rgba(193,140,93,0.2)] transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none cursor-pointer text-base uppercase tracking-wider"
               >
                 Practice Mistakes ({mistakeWords.length})
+              </motion.button>
+            )}
+
+            {/* Hidden while there is no progress to clear */}
+            {usedWords.length > 0 && (
+              <motion.button
+                id="reset-trigger-btn-idle"
+                onClick={handleConfirmResetClick}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="w-full bg-transparent hover:bg-[#F0EBE5] text-[#78786C] font-bold py-3 px-4 rounded-full transition-[background-color,border-color,color,box-shadow,opacity] duration-300 ease-out focus:outline-none mt-2 text-xs uppercase tracking-wider cursor-pointer border border-[#DED8CF]"
+              >
+                Start Over
               </motion.button>
             )}
           </motion.div>
