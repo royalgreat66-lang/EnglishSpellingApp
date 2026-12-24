@@ -66,7 +66,7 @@ the Vite `base`.
 - **Mode switch** during practice: daily ↔ mistakes, with a slide animation.
   Disabled during the 1.5s answer check.
 - **Answer check**: case-insensitive, trimmed. The result shows **inside the
-  word card** (✓ Correct! in green, or ✗ Correct spelling + the word in red), and
+  word card** (✓ Correct! in green, or ✗ Incorrect + the correct word in red), and
   the input border turns green or red. It auto-advances after 1.5s.
 - **Day counter**: goes up when "Practice 10 More Words" is tapped.
 - **Start Over**: confirm dialog, then clears all progress.

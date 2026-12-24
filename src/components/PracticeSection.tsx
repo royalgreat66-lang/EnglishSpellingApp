@@ -115,7 +115,7 @@ export const PracticeSection: React.FC<PracticeSectionProps> = ({
           {result === "correct"
             ? "✓ Correct!"
             : result === "incorrect"
-            ? "✗ Correct spelling"
+            ? "✗ Incorrect"
             : showEmptyWarning
             ? "Type the word first"
             : "Study this word"}
